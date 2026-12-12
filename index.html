@@ -3,7 +3,7 @@ body{background:#15131d;color:#fff9e9}header,.hero{background:#2436fa}header{bor
 @media(max-width:750px){.hero{grid-template-columns:1fr;padding:32px 7% 55px;gap:48px}.intro h1{font-size:13.5vw}.intro p{font-size:17px}#feature{width:85%}.preview{padding:36px 10px}.section-heading{padding:0 12px}}
 #cinema[open]{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--stage);color:var(--text)}
 body:has(#cinema[open]){overflow:hidden}
-#screen{width:100%;height:100%;min-height:0;margin:0;overflow:auto}
+#screen{position:relative;isolation:isolate;overflow-x:clip;width:100%;height:100%;min-height:0;margin:0;overflow:auto}
 #playernav{padding:12px 5vw max(14px,env(safe-area-inset-bottom));gap:14px;border-top:1px solid currentColor}
 #playernav button{font-weight:bold;padding:10px 20px}#advance{background:var(--text);color:var(--stage)!important}#count{margin-right:auto;font-weight:bold}
 @media(max-width:480px){#playernav{gap:8px}#playernav button{padding:9px 12px}}
@@ -113,7 +113,31 @@ function show(host,i){
 show(feature,1);
 let current=0;
 function play(i){
- current=(i+6)%6;show(screen,current);
+ const forward=i>current;
+ const previous=dialog.open && screen.shadowRoot.querySelector('article');
+ current=(i+6)%6;
+ show(screen,current);
+ const animate=!screen.classList.contains('still')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(animate){
+   const incoming=screen.shadowRoot.querySelector('article');
+   const timing={duration:620,easing:'cubic-bezier(.2,.75,.22,1)'};
+   if(previous){
+     previous.setAttribute('aria-hidden','true');
+     previous.style.cssText+=';position:absolute;inset:0;z-index:3;pointer-events:none;';
+     screen.shadowRoot.append(previous);
+     const edge=forward?'0%':'100%';
+     const start='polygon(0% 0%,100% 0%,100% 100%,0% 100%)';
+     const mid=forward?'polygon(0% 0%,42% 0%,60% 100%,0% 100%)':'polygon(40% 0%,100% 0%,100% 100%,58% 100%)';
+     const end='polygon('+edge+' 0%,'+edge+' 0%,'+edge+' 100%,'+edge+' 100%)';
+     const mask=current%3===0
+       ?[{clipPath:'circle(150% at 50% 50%)'},{clipPath:'circle(0% at 50% 50%)'}]
+       :[{clipPath:start},{clipPath:mid},{clipPath:end}];
+     const wipe=previous.animate(mask,{...timing,fill:'forwards'});
+     wipe.onfinish=()=>previous.remove();
+   }
+   incoming.querySelector('h1').animate([{transform:'translateX('+(forward?10:-10)+'vw)',opacity:0},{transform:'none',opacity:1}],{...timing,delay:100,fill:'backwards'});
+   incoming.querySelector('p').animate([{transform:'translateY(28px)',opacity:0},{transform:'none',opacity:1}],{...timing,delay:210,fill:'backwards'});
+ }
  document.querySelector('#count').textContent=(current+1)+' / 6';
  document.querySelector('#advance').textContent=current===5?'Replay':'Next';
  dialog.style.setProperty('--stage',palette[current][0]);
