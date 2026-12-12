@@ -1,11 +1,103 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RescueTime — Time, Replayed</title><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RescueTime — Time, Replayed</title><link rel="stylesheet" href="style.css"><style>
+body{background:#15131d;color:#fff9e9}header,.hero{background:#2436fa}header{border:0;padding:18px 5%}.hero{max-width:none;padding:3vw 7% 5vw;align-items:center;grid-template-columns:1.2fr 1fr;gap:5vw}.intro{padding:0}.intro h1{font-size:min(7vw,115px);letter-spacing:-.078em;line-height:.98}.word-blue{color:#fff9e9}.word-pink{color:#ff99d3}.intro .primary{background:#dcff36;color:#171326}.intro small,.section-heading>span{color:#fff9e9}.intro p{max-width:430px}.preview{padding:50px 4%}.section-heading h2{font-size:clamp(34px,4.4vw,76px);letter-spacing:-.065em;color:#ff92cf}.ticker{color:#171326}.eyebrow{color:#dcff36}#feature{width:min(100%,52vh,460px);justify-self:center;transform:rotate(4deg);box-shadow:12px 12px #ff642d}#cinema{background:#15131d;color:white;width:min(98vw,54dvh);overflow:auto}#playernav{display:flex;align-items:center;justify-content:space-between;padding:8px;gap:4px}#playernav button{font-size:14px;padding:9px}#editor{color:#111}footer{padding-bottom:35px}
+@media(max-width:750px){.hero{grid-template-columns:1fr;padding:32px 7% 55px;gap:48px}.intro h1{font-size:13.5vw}.intro p{font-size:17px}#feature{width:85%}.preview{padding:36px 10px}.section-heading{padding:0 12px}}
+</style></head><body>
 <header><a class="brand" href="#">◴ <b>RescueTime</b></a><span class="edition">YOUR YEAR, REPLAYED</span><button id="motion" aria-pressed="false">Pause motion</button></header>
 <main>
-<section class="hero"><div class="intro"><span class="eyebrow">A LOT CAN HAPPEN IN A YEAR.</span><h1><span class="word-blue">Your time.</span><br><span class="word-pink">Your rhythm.</span><br><em class="cutout">Your replay.</em></h1><p>Big brain moments. Side quests. Seventeen tabs open. Let’s replay the year only you could make.</p><button class="primary" id="start">Play my year <span>▶</span></button><small>Demo for <span data-name></span> · Sample data · <span data-year></span></small></div><div class="poster" aria-label="Colorful year recap artwork"><div class="poster-top">RESCUETIME REPLAY <span data-year></span></div><div class="orbit"></div><div class="poster-type">TIME<br>WELL<br><i>YOU.</i></div><div class="sticker">EVERY<br>HOUR HAS<br>A STORY.</div><div class="poster-bottom">A YEAR IN YOUR OWN TEMPO <span>✳</span></div></div></section>
+<section class="hero"><div class="intro"><span class="eyebrow">RESCUETIME REPLAY / 2025</span><h1><span class="word-blue">Your time.</span><br><span class="word-pink">Your rhythm.</span><br><em class="cutout">Your replay.</em></h1><p>Big brain moments. Side quests. Seventeen tabs open. Let’s replay the year only you could make.</p><button class="primary" id="start">Play my year <span>▶</span></button><small>Demo for <span data-name></span> · Sample data · <span data-year></span></small></div><div id="feature"></div></section>
 <div class="ticker" aria-hidden="true">LESS SCROLL. MORE SOUL. ✳ BIG IDEAS. LITTLE BREAKS. ✳ YOUR TIME, REPLAYED. ✳</div>
-<section class="preview"><div class="section-heading"><div><span class="eyebrow">THE HIGHLIGHT REEL</span><h2>Big hours. Main-character energy.</h2></div><span>Pick a chapter to jump in.</span></div><div class="cards" id="cards"></div></section>
-<footer><span>◴ RescueTime <b>REPLAY</b></span><span>Concept experience · Illustrative data</span><a href="designs.html" style="color:inherit">View designs</a><button id="edit">Try your own data</button></footer>
+<section class="preview"><div class="section-heading"><div><span class="eyebrow">THE HIGHLIGHT REEL</span><h2>Your year in six stories</h2></div><span>Pick a chapter to jump in.</span></div><div id="posters"></div><div hidden id="cards"></div></section>
+<footer><span>◴ RescueTime <b>REPLAY</b></span><span>Concept experience · Illustrative data</span><a href="designs.html" style="color:inherit">View designs</a><button id="edit">Personalize my recap</button></footer>
 </main>
 <dialog id="story"><div class="story-shell"><div class="progress" id="progress"></div><div class="story-toolbar"><span>◴ RescueTime / <span data-year></span></span><div><button id="auto">Autoplay</button><button id="close" aria-label="Close story">✕</button></div></div><div id="slide" aria-live="polite"></div><div class="story-controls"><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></div></div></dialog>
 <dialog id="editor"><form method="dialog"><h2>Make it yours.</h2><p>Edit the sample JSON. Your data stays in this browser session.</p><textarea id="json" aria-label="Recap data JSON" spellcheck="false"></textarea><p id="error" role="alert"></p><div class="editor-actions"><button value="cancel">Cancel</button><button type="button" class="primary" id="apply">Apply data</button></div></form></dialog>
-<script src="data.js"></script><script src="app.js"></script></body></html>
+<script src="data.js"></script><script src="app.js"></script><dialog id="cinema" aria-label="Animated year in review"><div id="screen"></div><div id="playernav"><button id="previous">Back</button><span id="count"></span><button id="advance">Next</button><button id="exit">Close</button></div></dialog>
+<script>
+(()=>{
+const root=document.querySelector('#posters').attachShadow({mode:'open'});
+const posterStyle=document.createElement('style');
+posterStyle.textContent=`
+*{box-sizing:border-box}:host{margin:0;background:#15131d;font-family:Arial,Helvetica,sans-serif;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px;max-width:1520px;margin:auto}
+article{container-type:inline-size;background:var(--bg);color:var(--fg);overflow:hidden;position:relative;isolation:isolate}
+section{height:148cqw;padding:6cqw;display:flex;flex-direction:column;justify-content:space-between}
+header,footer{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:3.3cqw;letter-spacing:-.03em}
+h1,p{margin:0}h1{font-size:13.4cqw;line-height:.92;letter-spacing:-.083em;font-weight:1000}em{color:var(--pop);font-style:normal}p{font-weight:700;font-size:5cqw;line-height:1.08;letter-spacing:-.045em}
+.word,i{display:inline-block;font-style:normal}.word{white-space:nowrap}i{animation:hop 5s calc(var(--j)*45ms) infinite;transform-origin:50% 90%}
+article:nth-child(even) i{animation-name:twist}article:nth-child(3n) i{animation-name:drop}
+@keyframes hop{0%,18%,100%{transform:none}6%{transform:translateY(-.22em) rotate(-9deg)}11%{transform:scale(1.08,.86)}}
+@keyframes twist{0%,23%,100%{transform:none}10%{transform:perspective(180px) rotateY(360deg);color:var(--pop)}}
+@keyframes drop{0%,20%,100%{transform:none}8%{transform:skew(-14deg) translateX(.08em) scaleY(1.24)}}
+strong{display:block;font-size:32cqw;letter-spacing:-.1em;line-height:1;transform:rotate(-6deg);color:var(--pop);text-shadow:.035em .04em var(--fg);animation:thump 3s infinite}
+@keyframes thump{45%,65%{transform:rotate(-6deg)}53%{transform:rotate(2deg) scale(1.06)}}
+.star{position:absolute;z-index:-1;right:-17cqw;top:43cqw;font-size:100cqw;line-height:1;color:var(--accent);animation:spin 25s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.grid{display:grid;grid-template-columns:repeat(25,1fr);gap:.6cqw;transform:rotate(-5deg)}.grid b{aspect-ratio:1;background:var(--pop);border-radius:25%;animation:light 4s infinite var(--lag)}
+@keyframes light{0%,80%,100%{opacity:var(--o)}90%{opacity:1;transform:scale(1.3);background:var(--accent)}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:2cqw;font-size:5cqw;font-weight:800;letter-spacing:-.04em;padding:3.4cqw 0;border-top:.45cqw solid}
+.row b{background:var(--pop);color:var(--bg);padding:1cqw 2cqw;animation:tilt 4s infinite var(--lag)}
+@keyframes tilt{0%,30%,100%{transform:rotate(-3deg)}15%{transform:rotate(6deg) scale(1.07)}}
+.chart{display:flex;align-items:end;height:43cqw;gap:1.2cqw}.chart b{flex:1;background:var(--pop);height:var(--h);transform-origin:bottom;animation:grow 5s infinite var(--lag)}.chart b:nth-child(3n){background:var(--accent)}
+@keyframes grow{0%,100%{transform:scaleY(.15)}22%,85%{transform:none}}
+@media(max-width:1000px){:host{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){:host{grid-template-columns:1fr;padding:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+:host{padding:0;margin:auto;max-width:none}article{cursor:pointer;transition:transform .25s}article:hover{transform:translateY(-4px)}article:focus-visible{outline:3px solid white;outline-offset:3px}:host(.still) *{animation:none!important}:host(.single){display:block;padding:0}:host(.single) article{cursor:default;transform:none}
+`;
+root.append(posterStyle);
+
+const palette=[
+['#2436fa','#fff8e5','#dcff36','#ff549d'],['#ffd2ec','#191320','#4325da','#ff501b'],['#deff38','#131126','#4725db','#ff729d'],['#ff642d','#161020','#fff5d7','#ea368d'],['#4217bc','#fff7ec','#ff9bd4','#dcff36'],['#ff8ac9','#191321','#3025be','#fff26c']];
+const rows=a=>'<div>'+a.map(([k,v],i)=>'<div class="row" style="--lag:'+i*.25+'s">'+k+'<b>'+v+'</b></div>').join('')+'</div>';
+const chart=a=>'<div class="chart">'+a.map((h,i)=>'<b style="--h:'+h+'%;--lag:'+i*.08+'s"></b>').join('')+'</div>';
+const grid='<div class="grid">'+Array.from({length:365},(_,i)=>'<b style="--o:'+(.12+((i*17+i*i)%31)/36)+';--lag:'+(-i%25*.08)+'s"></b>').join('')+'</div>';
+const screens=[
+['Where did<br>the <em>time go?</em>','<div class="star">✳</div><strong>1,842</strong>','hours tracked in 2025.<br>That’s 76 days and 18 hours.','TOTAL TIME'],
+['A year in<br><em>tiny dots.</em>',grid,'1,206 productive hours.<br>218 distracting. 418 neutral.','DAILY ACTIVITY'],
+['Save the<br><em>dates.</em>',rows([['Highest Pulse','Apr 17'],['Lowest Pulse','Aug 8'],['Most hours','Nov 12']]),'November 12 clocked in at 10 hours and 14 minutes.','STANDOUT DAYS'],
+['You had<br><em>a beat.</em>','<div class="star">✺</div><strong>78</strong>','Your Productivity Pulse out of 100. Tuesdays topped the week at 86.','PRODUCTIVITY PULSE'],
+['The usual<br><em>suspects.</em>',rows([['Figma','412 h'],['VS Code','368 h'],['Notion','206 h'],['Slack','164 h']]),'Figma took first place.<br>That’s nearly 8 hours a week.','TOP APPS'],
+['Design had<br><em>a moment.</em>',chart([38,46,51,39,61,66,55,79,100,76,51,45]),'September was your biggest design month at 64 hours.','DESIGN • JAN – DEC']];
+screens.forEach(([title,art,copy,label],n)=>{
+ const el=document.createElement('article'),[bg,fg,pop,accent]=palette[n];
+ el.style.cssText='--bg:'+bg+';--fg:'+fg+';--pop:'+pop+';--accent:'+accent;
+ el.innerHTML='<section><header>◴ RescueTime <span>2025 / REPLAY</span></header><h1>'+title+'</h1>'+art+'<p>'+copy+'</p><footer>'+label+'<span>DEMO</span></footer></section>';
+ root.append(el);
+ const h=el.querySelector('h1');h.setAttribute('aria-label',h.innerText.replace(/\s+/g,' '));
+ let j=0;const walker=document.createTreeWalker(h,NodeFilter.SHOW_TEXT),nodes=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
+ for(const t of nodes)t.replaceWith(...t.data.split(/(\s+)/).map(w=>{
+ if(!w.trim())return document.createTextNode(w);
+ const span=document.createElement('span');span.className='word';span.setAttribute('aria-hidden','true');
+ for(const c of w){const i=document.createElement('i');i.textContent=c;i.style.setProperty('--j',j++);span.append(i)}return span}));
+});
+
+const cards=[...root.querySelectorAll('article')],dialog=document.querySelector('#cinema');
+const feature=document.querySelector('#feature'),screen=document.querySelector('#screen');
+for(const host of [feature,screen]){host.classList.add('single');host.attachShadow({mode:'open'});}
+function show(host,i){
+ const card=cards[i].cloneNode(true);
+ card.removeAttribute('tabindex');card.removeAttribute('role');
+ host.shadowRoot.replaceChildren(posterStyle.cloneNode(true),card);
+}
+show(feature,1);
+let current=0;
+function play(i){
+ current=(i+6)%6;show(screen,current);
+ document.querySelector('#count').textContent=(current+1)+' / 6';
+ document.querySelector('#advance').textContent=current===5?'Replay':'Next';
+ if(!dialog.open)dialog.showModal();
+}
+cards.forEach((card,i)=>{
+ card.tabIndex=0;card.setAttribute('role','button');
+ card.onclick=()=>play(i);card.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();play(i)}};
+});
+document.querySelector('#previous').onclick=()=>play(current-1);
+document.querySelector('#advance').onclick=()=>play(current+1);
+document.querySelector('#exit').onclick=()=>dialog.close();
+dialog.onkeydown=e=>{if(e.key==='ArrowLeft')play(current-1);if(e.key==='ArrowRight')play(current+1)};
+let touch;dialog.ontouchstart=e=>touch=e.touches[0].clientX;dialog.ontouchend=e=>{let dx=touch-e.changedTouches[0].clientX;if(Math.abs(dx)>55)play(current+Math.sign(dx))};
+document.querySelector('#motion').addEventListener('click',()=>[root.host,feature,screen].forEach(h=>h.classList.toggle('still',document.body.classList.contains('paused'))));
+document.querySelector('#start').onclick=()=>play(0);
+document.querySelector('#apply').addEventListener('click',()=>{if(!document.querySelector('#editor').open){document.querySelector('#start').onclick=()=>openStory();openStory()}});
+})();
+</script></body></html>
