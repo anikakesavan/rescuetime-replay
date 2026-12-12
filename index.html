@@ -1,6 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RescueTime — Time, Replayed</title><link rel="stylesheet" href="style.css"><style>
 body{background:#15131d;color:#fff9e9}header,.hero{background:#2436fa}header{border:0;padding:18px 5%}.hero{max-width:none;padding:3vw 7% 5vw;align-items:center;grid-template-columns:1.2fr 1fr;gap:5vw}.intro{padding:0}.intro h1{font-size:min(7vw,115px);letter-spacing:-.078em;line-height:.98}.word-blue{color:#fff9e9}.word-pink{color:#ff99d3}.intro .primary{background:#dcff36;color:#171326}.intro small,.section-heading>span{color:#fff9e9}.intro p{max-width:430px}.preview{padding:50px 4%}.section-heading h2{font-size:clamp(34px,4.4vw,76px);letter-spacing:-.065em;color:#ff92cf}.ticker{color:#171326}.eyebrow{color:#dcff36}#feature{width:min(100%,52vh,460px);justify-self:center;transform:rotate(4deg);box-shadow:12px 12px #ff642d}#cinema{background:#15131d;color:white;width:min(98vw,54dvh);overflow:auto}#playernav{display:flex;align-items:center;justify-content:space-between;padding:8px;gap:4px}header button,footer button,#playernav button{color:inherit}#playernav button{font-size:14px;padding:9px}#editor{color:#111}footer{padding-bottom:35px}
 @media(max-width:750px){.hero{grid-template-columns:1fr;padding:32px 7% 55px;gap:48px}.intro h1{font-size:13.5vw}.intro p{font-size:17px}#feature{width:85%}.preview{padding:36px 10px}.section-heading{padding:0 12px}}
+#cinema[open]{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--stage);color:var(--text)}
+body:has(#cinema[open]){overflow:hidden}
+#screen{width:100%;height:100%;min-height:0;margin:0;overflow:auto}
+#playernav{padding:12px 5vw max(14px,env(safe-area-inset-bottom));gap:14px;border-top:1px solid currentColor}
+#playernav button{font-weight:bold;padding:10px 20px}#advance{background:var(--text);color:var(--stage)!important}#count{margin-right:auto;font-weight:bold}
+@media(max-width:480px){#playernav{gap:8px}#playernav button{padding:9px 12px}}
 </style></head><body>
 <header><a class="brand" href="#">◴ <b>RescueTime</b></a><span class="edition">YOUR YEAR, REPLAYED</span><button id="motion" aria-pressed="false">Pause motion</button></header>
 <main>
@@ -42,6 +48,31 @@ strong{display:block;font-size:32cqw;letter-spacing:-.1em;line-height:1;transfor
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 
 :host{padding:0;margin:auto;max-width:none}article{cursor:pointer;transition:transform .25s}article:hover{transform:translateY(-4px)}article:focus-visible{outline:3px solid white;outline-offset:3px}:host(.still) *{animation:none!important}:host(.single){display:block;padding:0}:host(.single) article{cursor:default;transform:none}
+`;
+posterStyle.textContent+=`
+:host(#screen) article{min-height:100%;cursor:default}
+:host(#screen) section{height:calc(100dvh - 70px);min-height:450px;padding:4vh 6vw;box-sizing:border-box}
+:host(#screen) header,:host(#screen) footer{font-size:clamp(13px,1.3vw,22px)}
+:host(#screen) h1{font-size:min(13vw,10vh)}
+:host(#screen) strong{font-size:min(30vw,20vh)}
+:host(#screen) p{font-size:min(5.5vw,3.5vh)}
+:host(#screen) .grid{width:min(80vw,43vh);align-self:center}
+:host(#screen) .row{font-size:min(5vw,3.4vh);padding:1.2vh 0}
+:host(#screen) .chart{height:28vh}
+@media(min-aspect-ratio: 1/1){
+:host(#screen) section{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto 1fr auto;column-gap:5vw;min-height:320px;padding:4vh 5vw}
+:host(#screen) header{grid-area:1/1/2/3}
+:host(#screen) footer{grid-area:5/1/6/3}
+:host(#screen) h1{grid-area:2/1/4/2;align-self:end;font-size:min(8.3vw,13vh)}
+:host(#screen) p{grid-area:4/1/5/2;align-self:start;margin-top:4vh;font-size:min(2.35vw,4.2vh);max-width:36vw;line-height:1.2}
+:host(#screen) section>div:not(.star),:host(#screen) strong{grid-area:2/2/5/3;align-self:center;width:100%}
+:host(#screen) strong{font-size:min(16vw,27vh);text-align:center}
+:host(#screen) .star{top:50%;right:-7vw;font-size:60vw;translate:0 -50%}
+:host(#screen) .grid{gap:.32vw}
+:host(#screen) .row{font-size:min(3vw,5vh);padding:2vh 0;border-width:3px}
+:host(#screen) .row b{padding:.6vw 1vw}
+:host(#screen) .chart{height:48vh;gap:.7vw}
+}
 `;
 root.append(posterStyle);
 
@@ -85,7 +116,13 @@ function play(i){
  current=(i+6)%6;show(screen,current);
  document.querySelector('#count').textContent=(current+1)+' / 6';
  document.querySelector('#advance').textContent=current===5?'Replay':'Next';
- if(!dialog.open)dialog.showModal();
+ dialog.style.setProperty('--stage',palette[current][0]);
+ dialog.style.setProperty('--text',palette[current][1]);
+ if(!dialog.open){
+   dialog.showModal();
+   document.documentElement.requestFullscreen?.().catch(()=>{});
+ }
+ screen.scrollTop=0;
 }
 cards.forEach((card,i)=>{
  card.tabIndex=0;card.setAttribute('role','button');
@@ -93,6 +130,7 @@ cards.forEach((card,i)=>{
 });
 document.querySelector('#previous').onclick=()=>play(current-1);
 document.querySelector('#advance').onclick=()=>play(current+1);
+dialog.onclose=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
 document.querySelector('#exit').onclick=()=>dialog.close();
 dialog.onkeydown=e=>{if(e.key==='ArrowLeft')play(current-1);if(e.key==='ArrowRight')play(current+1)};
 let touch;dialog.ontouchstart=e=>touch=e.touches[0].clientX;dialog.ontouchend=e=>{let dx=touch-e.changedTouches[0].clientX;if(Math.abs(dx)>55)play(current+Math.sign(dx))};
